@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event QR Code Generator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            margin-top: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            padding: 8px;
+            width: 80%;
+            max-width: 400px;
+            margin: 10px 0;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #qrCodeContainer {
+            margin: 20px 0;
+        }
+        .download-btn {
+            display: block;
+            margin: 20px auto;
+            width: 200px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Event QR Code Generator</h1>
+    
+    <div class="container">
+        <div class="form-group">
+            <h2>Generate QR Code for Event</h2>
+            <label for="eventName">Event Name (Optional):</label><br>
+            <input type="text" id="eventName" placeholder="E.g., John's Birthday"><br>
+            
+            <button onclick="generateQR()">Generate QR Code</button>
+        </div>
+        
+        <div id="qrCodeContainer">
+            <!-- QR Code will be displayed here -->
+        </div>
+        
+        <div id="downloadSection" style="display: none;">
+            <p>Scan this QR code with a smartphone camera to record a video message</p>
+            <button class="download-btn" onclick="downloadQR()">Download QR Code</button>
+        </div>
+    </div>
+
+    <script>
+        let currentQRCodeUrl = '';
+        
+        async function generateQR() {
+            const eventName = document.getElementById('eventName').value.trim();
+            const sessionId = eventName ? encodeURIComponent(eventName) : 'event-' + Date.now();
+            
+            try {
+                const response = await fetch(`/generate-event-qr?sessionId=${sessionId}`);
+                const html = await response.text();
+                
+                // Extract the QR code image URL from the response
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const qrImg = doc.querySelector('img');
+                
+                if (qrImg) {
+                    currentQRCodeUrl = qrImg.src;
+                    document.getElementById('qrCodeContainer').innerHTML = `
+                        <h3>${eventName || 'Your Event'}</h3>
+                        <img src="${currentQRCodeUrl}" alt="Event QR Code" style="max-width: 300px;">
+                    `;
+                    document.getElementById('downloadSection').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error generating QR code:', error);
+                alert('Error generating QR code. Please try again.');
+            }
+        }
+        
+        function downloadQR() {
+            if (!currentQRCodeUrl) return;
+            
+            const link = document.createElement('a');
+            link.href = currentQRCodeUrl;
+            link.download = 'event-qr-code.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>

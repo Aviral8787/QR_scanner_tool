@@ -1,0 +1,57 @@
+version: '3.9'
+
+services:
+  app:
+    image: registry.git.amazingcat.net/cattr/core/app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./storage:/app/storage 
+    networks:
+      - default
+    environment:
+      - DB_USERNAME=root
+      - DB_PASSWORD=bP8T109h6BuL
+      - APP_KEY=base64:lg1m/12MHBbBpiWTXjot98Q9MP/nSzPrvLEU2beD+2Y=
+      - APP_ADMIN_EMAIL=admin@cattr.app
+      - APP_ADMIN_PASSWORD=password
+      - APP_ADMIN_NAME=Admin
+      - APP_URL=https://156.67.82.55  # Added to ensure correct hostname is used
+
+  db:
+    image: percona:8.0
+    restart: unless-stopped
+    environment:
+      - MYSQL_DATABASE=cattr
+      - MYSQL_ROOT_PASSWORD=bP8T109h6BuL
+    cap_add:
+      - SYS_NICE
+    volumes:
+      - ./data:/var/lib/mysql:z
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '--password=bP8T109h6BuL', '-u', 'root']
+      timeout: 20s
+      retries: 10
+
+  webserver:
+    image: nginx:alpine
+    container_name: webserver
+    restart: unless-stopped
+    ports:
+      - "8080:80"    # Exposing port 80 for HTTP
+      - "443:443"  # Exposing port 443 for HTTPS
+    volumes:
+      - ./nginx/conf.d/:/etc/nginx/conf.d/  # NGINX configuration
+      - ./nginx/certs:/etc/nginx/certs      # SSL certificates
+    networks:
+      - default
+    environment:
+      - VIRTUAL_HOST=156.67.82.55
+      - LETSENCRYPT_HOST=156.67.82.55
+      - LETSENCRYPT_EMAIL=admin@cattr.app  # Change to your admin email
+
+networks:
+  default:
+    driver: bridge
